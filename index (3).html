@@ -1,0 +1,182 @@
+<!DOCTYPE html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#060a14"><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><title>DLS Tournament BD</title>
+<style>
+:root{--bg:#060a14;--cd:#0e1420;--bd:#1b2436;--mu:#7d8aa5;--c:#22d3ee;--p:#8b5cf6;--g:#34d399;--y:#fbbf24;--r:#f43f5e}
+*{box-sizing:border-box;margin:0;font-family:"Noto Sans Bengali",system-ui,sans-serif}
+body{background:var(--bg);color:#e8edf7;padding:0 16px 150px;max-width:520px;margin:auto}
+.cd{display:block;background:var(--cd);border:1px solid var(--bd);border-radius:18px;padding:16px;margin:12px 0;color:inherit;text-decoration:none}
+.btn{width:100%;padding:14px;border:0;border-radius:14px;background:linear-gradient(90deg,var(--c),var(--p));color:#fff;font-size:16px;font-weight:700;margin-top:10px}
+.btn:disabled{background:#161d2c;color:var(--mu)}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+input,select,textarea{width:100%;padding:13px;margin-top:8px;border-radius:12px;border:1px solid var(--bd);background:#131a28;color:#fff;font-size:15px}
+.mu{color:var(--mu);font-size:13px}.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.pill{padding:8px 14px;border-radius:20px;border:1px solid var(--bd);background:var(--cd);color:#fff;font-size:14px}.on{border-color:var(--c)!important;color:var(--c)!important}
+nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:520px;display:flex;background:var(--cd);border-top:1px solid var(--bd);padding:6px 0 calc(6px + env(safe-area-inset-bottom))}
+nav a{flex:1;text-align:center;font-size:12px;color:var(--mu);padding:4px}
+.av{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:20px;background:linear-gradient(135deg,var(--c),var(--p))}.big{width:92px;height:92px;font-size:40px;margin:0 auto 10px}
+.wa{position:fixed;right:12px;bottom:80px;width:44px;height:44px;border-radius:50%;background:#25d366;display:grid;place-items:center;font-size:21px;text-decoration:none;z-index:9;box-shadow:0 2px 8px #0008}
+.ic{position:relative;padding:8px 10px}.bd{position:absolute;top:-6px;right:-4px;background:var(--r);color:#fff;border-radius:10px;font-size:11px;padding:1px 6px;font-style:normal}.pop{margin:-4px 0 12px}
+.dl{position:fixed;left:12px;bottom:80px;padding:12px 18px;border:0;border-radius:24px;background:linear-gradient(90deg,var(--c),var(--p));color:#fff;font-weight:700;z-index:9;box-shadow:0 4px 16px #22d3ee55}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.lg{width:56px;height:56px;border-radius:14px;margin:0 auto 8px;display:grid;place-items:center;font-weight:800}.ib{width:46px;height:46px;border-radius:12px;background:#142431;display:grid;place-items:center;font-size:22px}
+.c{text-align:center}.wrap{padding-top:40px}h2{font-size:20px}h3{margin:18px 0 4px}
+</style></head><body><div id="app"></div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+const $=s=>document.querySelector(s),E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const bn=n=>String(n).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]),tk=n=>'৳'+bn(n),uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const def=()=>({users:{},notes:[],matches:[],adds:[],wds:[],tx:[],set:{notice:'বিকাশ বা নগদের নম্বরে ডিপোজিট করতে পারবেন',banners:['২৪ ঘণ্টা সাপোর্ট: টেলিগ্রাম ও হোয়াটসঅ্যাপ','বাংলাদেশের DLS টুর্নামেন্ট'],wa:'01786139482',tg:'01786139482',tgl:'',yt:'',tt:'',bk:'01786139482, 01626684188',ng:'01349701784, 01626684188'}});
+let db=def();
+const save=()=>{};
+let me='',tab='home',sub='',ws='',reg=false,at='match',adm=false;
+const sha=async t=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)))].map(b=>b.toString(16).padStart(2,'0')).join('');
+const U=()=>db.users[me],tx=(p,t,a)=>db.tx.push({p,t,a,d:Date.now()}),fmt=d=>new Date(d).toLocaleString('bn-BD');
+function render(){const a=$('#app');
+ if(location.hash==='#admin'||showAdm)return a.innerHTML=adm?admin():adminLogin();
+ if(!me||!U())return a.innerHTML=auth()+wab();
+ a.innerHTML=({home,history,wallet,profile})[tab]()+nav()}
+const wab=()=>{const u=U(),t=encodeURIComponent(u?`আসসালামু আলাইকুম, আমি ${u.name} (${me}), DLS Tournament BD থেকে বলছি।`:'আসসালামু আলাইকুম, DLS Tournament BD সম্পর্কে জানতে চাই।');return `<a class="wa" href="https://wa.me/880${String(db.set.wa).replace(/\D/g,'').slice(1)}?text=${t}" target="_blank" rel="noopener" aria-label="WhatsApp এ কথা বলুন">💬</a>`};
+const head0=()=>`<div class="row" style="padding:18px 0"><div class="row"><div class="av">${E(U().name[0]).toUpperCase()}</div><div><span class="mu">স্বাগতম 👋</span><br><b>${E(U().name)}</b></div></div><div class="row"><span class="pill" style="color:var(--g)">W ${tk(U().win)}</span><span class="pill" style="color:var(--c)">D ${tk(U().dep)}</span></div></div>`;
+const nav=()=>wab()+`<nav>${[['home','ম্যাচ','⚽'],['history','হিস্টোরি','🕘'],['wallet','ওয়ালেট','👛'],['profile','প্রোফাইল','👤']].map(([k,t,i])=>`<a class="${tab===k?'on':''}" onclick="tab='${k}';sub='';ws='';pop='';render()"><div style="font-size:20px">${i}</div>${t}</a>`).join('')}</nav>`;
+// ---------- লগইন ----------
+function auth(){return `<div class="wrap c"><img src="icon-192.png" width="120" alt="" onclick="lt()"><h2 style="margin:10px 0">DLS Tournament BD</h2><div class="cd">${reg?'<input id="n" placeholder="আপনার নাম">':''}<input id="p" type="tel" placeholder="মোবাইল নম্বর (01XXXXXXXXX)"><input id="w" type="password" placeholder="পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)"><button class="btn" onclick="doAuth()">${reg?'রেজিস্টার করুন':'লগইন করুন'}</button><p class="mu" style="margin-top:14px" onclick="reg=!reg;render()">${reg?'অ্যাকাউন্ট আছে? লগইন করুন':'নতুন? রেজিস্টার করুন'}</p></div></div>`}
+// ---------- হোম ও ম্যাচ ----------
+function home(){if(sub==='m')return matches();const s=db.set;
+ return head()+`<div class="cd" style="border-color:#6b5a22;color:var(--y)">🔔 ${E(s.notice)}</div><div class="cd c" style="background:linear-gradient(135deg,#4c2a9a,#1f5aa8)">${s.banners.map(b=>`<div style="padding:4px">${E(b)}</div>`).join('')}</div><h2 style="margin-top:20px">🎮 ম্যাচ ক্যাটাগরি</h2><div class="cd row" onclick="sub='m';render()"><span style="font-size:36px">⚽</span><div style="flex:1"><b>DLS 1V1 MATCH</b><br><span class="mu">১ ভি ১ ম্যাচে অংশ নিন</span></div><span style="color:var(--c)">›</span></div>`}
+function matches(){const l=db.matches.filter(m=>!m.winner).sort((a,b)=>new Date(a.time)-new Date(b.time));
+ return `<div class="row" style="padding:18px 0"><button class="pill" onclick="sub='';render()">←</button><h2 style="flex:1">DLS 1V1 MATCH</h2></div>`+(l.map(mc).join('')||'<p class="mu c">এখন কোনো ম্যাচ নেই</p>')}
+const mc=m=>{const t=new Date(m.time),st=Date.now()>=t,j=m.players.includes(me),full=m.players.length>=2,rc=j&&m.room&&Date.now()>=t-3e5;
+ return `<div class="cd"><b>${E(m.title)}</b><div class="mu">${fmt(m.time)}</div><div class="g2"><div class="cd"><span class="mu">এন্ট্রি ফি</span><br><b style="color:var(--c)">${tk(m.fee)}</b></div><div class="cd"><span class="mu">উইনিং প্রাইজ</span><br><b style="color:var(--y)">${tk(m.prize)}</b></div></div><div class="row mu"><span>স্লট</span><span>${bn(m.players.length)}/২</span></div>${rc?`<div class="cd">রুম কোড: <b>${E(m.room)}</b></div>`:''}<button class="btn" ${j||full||st?'disabled':''} onclick="join('${m.id}')">${j?'জয়েন করেছেন':st?'ম্যাচ শুরু হয়ে গেছে':full?'স্লট পূর্ণ':'জয়েন করুন'}</button></div>`};
+function history(){const l=db.matches.filter(m=>m.players.includes(me)),w=l.filter(m=>m.winner===me).length,f=l.filter(m=>m.winner&&m.winner!==me).length;
+ return `<div class="row" style="padding:18px 0"><h2>🕘 ম্যাচ হিস্টোরি</h2></div><div class="cd g3 c"><div><b>${bn(l.length)}</b><br><span class="mu">মোট ম্যাচ</span></div><div><b style="color:var(--g)">${bn(w)}</b><br><span class="mu">জয়</span></div><div><b style="color:var(--r)">${bn(f)}</b><br><span class="mu">পরাজয়</span></div></div>`+
+ (l.map(m=>`<div class="cd row"><div><b>${E(m.title)}</b><br><span class="mu">${fmt(m.time)}</span></div><b style="color:${m.winner===me?'var(--g)':m.winner?'var(--r)':'var(--y)'}">${m.winner===me?'জয়':m.winner?'পরাজয়':'চলমান'}</b></div>`).join('')||'<div class="c" style="padding:40px 0"><h2>কোনো হিস্টোরি নেই</h2><p class="mu">আপনি এখনো কোনো ম্যাচে অংশ নেননি</p><button class="btn" onclick="tab=\'home\';sub=\'m\';render()">ম্যাচ দেখুন</button></div>')}
+// ---------- ওয়ালেট ----------
+function wallet(){const u=U(),st=x=>({pending:'অপেক্ষমাণ',done:'সম্পন্ন',paid:'পেমেন্ট হয়েছে',rejected:'বাতিল'})[x];
+ let h=`<div class="row" style="padding:18px 0"><h2>ওয়ালেট</h2></div><div class="g2"><div class="cd"><span class="mu">উইনিং ব্যালেন্স</span><h2 style="color:var(--g)">${tk(u.win)}</h2></div><div class="cd"><span class="mu">ডিপোজিট ব্যালেন্স</span><h2 style="color:var(--c)">${tk(u.dep)}</h2></div></div><div class="g2"><button class="btn" onclick="ws='add';render()">+ অ্যাড মানি</button><button class="btn" style="background:var(--cd);border:1px solid var(--bd)" onclick="ws='wd';render()">উইথড্র</button></div>`;
+ if(ws==='add')h+=`<div class="cd"><b>💼 অ্যাড ব্যালেন্স</b><p class="mu">নিচের নম্বরে Send Money করে ট্রানজেকশন আইডি দিন। অ্যাডমিন যাচাই করে অ্যাপ্রুভ করলে ডিপোজিট ব্যালেন্সে যোগ হবে।</p><div class="cd">bKash (Personal): ${String(db.set.bk).split(',').map(n=>'<b>'+E(n.trim())+'</b>').join(' / ')}<br>Nagad (Personal): ${String(db.set.ng).split(',').map(n=>'<b>'+E(n.trim())+'</b>').join(' / ')}</div><select id="m"><option>bKash</option><option>Nagad</option></select><input id="a" type="number" placeholder="সর্বনিম্ন ১০ টাকা"><input id="t" placeholder="ট্রানজেকশন আইডি (TrxID)"><button class="btn" onclick="reqAdd()">রিকোয়েস্ট পাঠান</button></div>`;
+ if(ws==='wd')h+=`<div class="cd"><b>💸 উইথড্র</b><p class="mu">শুধুমাত্র উইনিং ব্যালেন্স থেকে উত্তোলন করা যাবে।</p><select id="m"><option>bKash</option><option>Nagad</option></select><select id="y"><option>Personal</option><option>Agent</option></select><input id="n" type="tel" placeholder="আপনার নম্বর 01XXXXXXXXX"><input id="a" type="number" placeholder="সর্বনিম্ন ১০০"><div class="cd mu"><b style="color:#fff">নিয়মাবলী</b><br>• প্রতিদিন সর্বোচ্চ ২ বার<br>• একবারে সর্বোচ্চ ৳৫০০<br>• ২৪ ঘণ্টার মধ্যে প্রসেস করা হবে<br>• ১০০ টাকায় ৫ টাকা, ১০১ টাকা বা বেশিতে ১০ টাকা চার্জ<br>• সর্বনিম্ন ৳১০০</div><button class="btn" onclick="reqWd()">উইথড্র রিকোয়েস্ট সাবমিট করুন</button></div>`;
+ const r=[...db.adds.filter(x=>x.p===me).map(x=>({d:x.d,t:'অ্যাড মানি '+tk(x.a),s:x.s})),...db.wds.filter(x=>x.p===me).map(x=>({d:x.d,t:'উইথড্র '+tk(x.a),s:x.s}))].sort((a,b)=>b.d-a.d);
+ return h+`<h3>আমার রিকোয়েস্ট</h3>`+(r.map(x=>`<div class="cd row">${x.t}<span class="mu">${st(x.s)}</span></div>`).join('')||'<p class="mu c">এখনো কোনো রিকোয়েস্ট নেই</p>')}
+// ---------- প্রোফাইল ----------
+function profile(){const s=db.set,ok=u=>/^https:\/\//.test(u)?u:'',L=(t,v,u)=>`<a class="cd row" ${u?`href="${E(u)}" target="_blank" rel="noopener"`:''}><span>${t}</span><span class="mu">${E(v)}</span></a>`,wa='https://wa.me/880'+s.wa.slice(1);
+ return `<div class="row" style="padding:18px 0"><h2>প্রোফাইল</h2></div><div class="cd c"><div class="av big" onclick="lt()">${E(U().name[0]).toUpperCase()}</div><h2>${E(U().name)}</h2><div class="mu">${E(me)}</div></div>
+<div class="cd"><b>🎫 DLS এর সিজন পাস কিনুন</b><div class="row" style="margin-top:10px">BASIC SEASON PASS<b style="color:var(--y)">${tk(380)}</b></div><div class="row" style="margin-top:8px">DISQUANT SEASON PASS<b style="color:var(--y)">${tk(180)}</b></div><div class="row" style="margin:8px 0">PREMIUM SEASON PASS<b style="color:var(--y)">${tk(1900)}</b></div><a class="btn" style="display:block;text-align:center;text-decoration:none" href="${wa}" target="_blank" rel="noopener">WhatsApp এ অর্ডার করুন</a></div>
+<b>👥 আমাদের কমিউনিটি</b>${L('টেলিগ্রাম চ্যানেল','›',ok(s.tgl))}${L('ইউটিউব চ্যানেল','›',ok(s.yt))}${L('টিকটক','›',ok(s.tt))}${L('Telegram সাপোর্ট',s.tg,'https://t.me/+880'+s.tg.slice(1))}${L('WhatsApp সাপোর্ট',s.wa,wa)}
+<h3>ট্রানজেকশন হিস্টোরি</h3>${db.tx.filter(x=>x.p===me).slice(-20).reverse().map(x=>`<div class="cd row">${E(x.t)}<b style="color:${x.a<0?'var(--r)':'var(--g)'}">${x.a<0?'−':'+'}${tk(Math.abs(x.a))}</b></div>`).join('')||'<p class="mu c">এখনো কোনো লেনদেন নেই</p>'}
+<button class="btn" style="background:#2a1219;color:var(--r)" onclick="fa.signOut()">লগ আউট</button>`}
+// ---------- অ্যাডমিন ----------
+const adminLogin=()=>`<div class="wrap c"><button class="pill" style="float:left" onclick="showAdm=false;location.hash='';render()">← ফিরে যান</button><h2>অ্যাডমিন লগইন</h2><div class="cd"><input id="ap" type="password" placeholder="অ্যাডমিন পাসওয়ার্ড"><button class="btn" onclick="admIn()">লগইন</button></div></div>`;
+function admin(){const n={match:'ম্যাচ',user:'ইউজার',set:'সেটিংস'},s=db.set;
+ let h=`<div class="row" style="padding:16px 0"><h2>অ্যাডমিন প্যানেল</h2><button class="pill" onclick="admOut()">লগআউট</button></div><div class="row" style="justify-content:flex-start">${Object.keys(n).map(k=>`<button class="pill ${at===k?'on':''}" onclick="at='${k}';render()">${n[k]}</button>`).join('')}</div>`;
+ if(at==='match'){const pa=db.adds.filter(x=>x.s==='pending'),pw=db.wds.filter(x=>x.s==='pending'),B=(f,i)=>`<div class="g2"><button class="btn" onclick="${f}('${i}',1)">অ্যাপ্রুভ</button><button class="btn" style="background:var(--r)" onclick="${f}('${i}',0)">রিজেক্ট</button></div>`;
+  h+=`<div class="cd"><b>নতুন ম্যাচ</b><input id="mt" placeholder="ম্যাচের নাম (যেমন Big #1 300tk)"><input id="md" type="datetime-local"><div class="g2"><input id="mf" type="number" placeholder="এন্ট্রি ফি (৳)"><input id="mp" type="number" placeholder="প্রাইজ (৳)"></div><input id="mr" placeholder="রুম কোড (ম্যাচের ৫ মিনিট আগে ইউজাররা দেখবে)"><button class="btn" onclick="addM()">ম্যাচ যোগ করুন</button></div>
+<h3>টাকা যোগের অনুরোধ (${bn(pa.length)})</h3>${pa.map(x=>`<div class="cd">${E(x.p)} · ${E(x.m)} · <b>${tk(x.a)}</b><br><span class="mu">TrxID: ${E(x.t)}</span>${B('appr',x.id)}</div>`).join('')||'<p class="mu">কিছু নেই</p>'}
+<h3>উইথড্র অনুরোধ (${bn(pw.length)})</h3>${pw.map(x=>`<div class="cd">${E(x.p)} · ${E(x.m)} ${E(x.y)}<br>নম্বর: <b>${E(x.n)}</b><br>টাকা ${tk(x.a)} − চার্জ ${tk(x.f)} = <b>পাঠাতে হবে ${tk(x.a-x.f)}</b>${B('wdAct',x.id)}</div>`).join('')||'<p class="mu">কিছু নেই</p>'}
+<h3>সব ম্যাচ</h3>${db.matches.map(m=>`<div class="cd"><b>${E(m.title)}</b> · ${tk(m.fee)} → ${tk(m.prize)}<br><span class="mu">${fmt(m.time)}</span><br>${m.winner?'বিজয়ী: '+E(m.winner):m.players.map(p=>`<button class="pill" style="margin:6px 6px 0 0" onclick="win('${m.id}','${p}')">${E(p)} জয়ী</button>`).join('')||'<span class="mu">এখনো কেউ জয়েন করেনি</span>'}<br><button class="pill" style="margin-top:8px;color:var(--r)" onclick="delM('${m.id}')">ডিলিট</button></div>`).join('')}`}
+ if(at==='user'){const us=Object.entries(db.users);
+  h+=`<div class="cd g3 c"><div><b>${bn(us.length)}</b><br><span class="mu">মোট ইউজার</span></div><div><b>${bn(db.matches.reduce((a,m)=>a+m.players.length,0))}</b><br><span class="mu">ম্যাচে জয়েন</span></div><div><b>${tk(us.reduce((a,[,u])=>a+u.dep+u.win,0))}</b><br><span class="mu">মোট ব্যালেন্স</span></div></div><div class="cd"><b>ইউজারকে টাকা দিন</b><input id="gp" type="tel" placeholder="ইউজারের মোবাইল নম্বর"><input id="ga" type="number" placeholder="পরিমাণ (৳)"><select id="gt"><option value="dep">জমা ব্যালেন্স (শুধু ম্যাচ জয়েন)</option><option value="win">উইনিং ব্যালেন্স</option></select><button class="btn" onclick="give()">টাকা যোগ করুন</button></div><h3>সব ইউজার</h3>${us.map(([p,u])=>`<div class="cd row"><div><b>${E(u.name)}</b><br><span class="mu">${E(p)}</span></div><span class="mu">D ${tk(u.dep)} · W ${tk(u.win)}</span></div>`).join('')}`}
+ if(at==='set'){const f=(k,t,p)=>`<span class="mu">${t}</span><input id="s_${k}" value="${E(s[k])}" placeholder="${p||''}">`;
+  h+=`<div class="cd"><b>অ্যাপের সেটিংস</b><br>${f('notice','নোটিশ (হোম পেজের উপরে)')}<span class="mu">ব্যানারের লেখা (প্রতি লাইনে একটা)</span><textarea id="s_banners" rows="3">${E(s.banners.join('\n'))}</textarea>${f('wa','WhatsApp নম্বর')}${f('tg','Telegram নম্বর')}${f('tgl','Telegram গ্রুপের লিংক','https://t.me/...')}${f('yt','YouTube লিংক','https://...')}${f('tt','TikTok লিংক','https://...')}${f('bk','bKash নম্বর (একাধিক হলে কমা দিয়ে লিখুন)','01XXXXXXXXX, 01YYYYYYYYY')}${f('ng','Nagad নম্বর (একাধিক হলে কমা দিয়ে লিখুন)','01XXXXXXXXX, 01YYYYYYYYY')}<button class="btn" onclick="setS()">সেভ করুন</button></div><div class="cd"><b>🔔 নোটিফিকেশন পাঠান</b><input id="nt" placeholder="শিরোনাম"><textarea id="nb" rows="2" placeholder="বার্তা"></textarea><button class="btn" onclick="sendN()">পাঠান</button></div>`}
+ return h}
+let pm='bKash',pt='Personal',pop='',acc={},txf='all',dp=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e});
+const BD=()=>(new Date().getUTCHours()+6)%24,wdClosed=()=>BD()>=23||BD()<10;
+const nums=k=>String(db.set[k]).split(',').map(n=>n.trim()).filter(Boolean),numsH=k=>'এই নম্বরে Send Money করুন:<br>'+nums(k==='bKash'?'bk':'ng').map(n=>`<b>${E(n)}</b>`).join(' / ');
+const seen=()=>+(localStorage['seen_'+me]||0),unread=()=>db.notes.filter(n=>n.d>seen()).length;
+function inst(){if(dp){dp.prompt();dp=null}else alert('ব্রাউজারের মেনু (⋮) থেকে "Add to Home screen" বা "Install app" চাপুন')}
+function pp(k){pop=pop===k?'':k;render()}
+function readAll(){localStorage['seen_'+me]=Date.now();pop='';render()}
+function selM(k){pm=k;document.querySelectorAll('.pmc').forEach(e=>e.classList.toggle('on',e.dataset.k===k));if($('#pn'))$('#pn').innerHTML=numsH(k)}
+function selT(k){pt=k;document.querySelectorAll('.ptc').forEach(e=>e.classList.toggle('on',e.dataset.k===k))}
+function head(){const u=U(),s=db.set,n=unread();
+ return `<div class="row" style="padding:18px 0"><div class="row" style="justify-content:flex-start;gap:10px"><div class="av">${E(u.name[0]).toUpperCase()}</div><div><span class="mu">স্বাগতম 👋</span><br><b>${E(u.name)}</b></div></div><div class="row" style="gap:6px"><span class="pill" style="color:var(--g);padding:6px 10px;text-align:center">W<br>${tk(u.win)}</span><span class="pill" style="color:var(--c);padding:6px 10px;text-align:center">D<br>${tk(u.dep)}</span><button class="pill ic" onclick="pp('n')">🔔${n?`<i class="bd">${bn(n)}</i>`:''}</button><button class="pill ic" onclick="pp('s')">🎧</button></div></div>`+
+ (pop==='n'?`<div class="cd pop"><div class="row"><b>নোটিফিকেশন</b><span style="color:var(--c)" onclick="readAll()">সব পড়া হয়েছে</span></div>${db.notes.slice().reverse().map(x=>`<div style="border-top:1px solid var(--bd);padding:10px 0;margin-top:10px"><b>${E(x.t)}</b><div class="mu">${E(x.b)}<br>${fmt(x.d)}</div></div>`).join('')||'<p class="mu">কোনো নোটিফিকেশন নেই</p>'}</div>`:'')+
+ (pop==='s'?`<div class="cd pop"><a class="row" href="https://t.me/+880${s.tg.slice(1)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:none">✈️ Telegram সাপোর্ট<span class="mu">${E(s.tg)}</span></a><a class="row" style="margin-top:14px;color:inherit;text-decoration:none" href="https://wa.me/880${s.wa.slice(1)}" target="_blank" rel="noopener">💬 WhatsApp সাপোর্ট<span class="mu">${E(s.wa)}</span></a></div>`:'')}
+function home(){if(sub==='m')return matches();const s=db.set;
+ return head()+`<div class="cd" style="border-color:#6b5a22;color:var(--y)">🔔 ${E(s.notice)}</div><div class="cd c" style="background:linear-gradient(135deg,#4c2a9a,#1f5aa8)">${s.banners.map(b=>`<div style="padding:4px">${E(b)}</div>`).join('')}</div><h2 style="margin-top:20px">🎮 ম্যাচ ক্যাটাগরি</h2><div class="cd row" onclick="sub='m';render()"><span style="font-size:36px">⚽</span><div style="flex:1"><b>DLS 1V1 MATCH</b><br><span class="mu">১ ভি ১ ম্যাচে অংশ নিন</span></div><span style="color:var(--c)">›</span></div><button class="dl" onclick="inst()">⬇️ অ্যাপ ডাউনলোড করুন</button>`}
+const rq=()=>{const st=x=>({pending:'অপেক্ষমাণ',done:'সম্পন্ন',paid:'পেমেন্ট হয়েছে',rejected:'বাতিল'})[x],r=[...db.adds.filter(x=>x.p===me).map(x=>({d:x.d,t:'অ্যাড মানি '+tk(x.a),s:x.s})),...db.wds.filter(x=>x.p===me).map(x=>({d:x.d,t:'উইথড্র '+tk(x.a),s:x.s}))].sort((a,b)=>b.d-a.d);
+ return `<h3>আমার রিকোয়েস্ট</h3>`+(r.map(x=>`<div class="cd row">${x.t}<span class="mu">${st(x.s)}</span></div>`).join('')||'<p class="mu c">এখনো কোনো রিকোয়েস্ট নেই।</p>')};
+function wallet(){const u=U(),bk=`<div class="row" style="padding:18px 0;justify-content:flex-start;gap:12px"><button class="pill" onclick="if(ws)ws='';else tab='home';render()">←</button><h2>ওয়ালেট</h2></div>`,
+ bal=`<div class="g2"><div class="cd"><span class="mu">উইনিং ব্যালেন্স</span><h2 style="color:var(--g)">${tk(u.win)}</h2></div><div class="cd"><span class="mu">ডিপোজিট ব্যালেন্স</span><h2 style="color:var(--c)">${tk(u.dep)}</h2></div></div>`,
+ pms=l=>`<div class="g2">${[['bKash','bK','linear-gradient(135deg,#e2136e,#a0105a)'],['Nagad','নগ','linear-gradient(135deg,#f78a3b,#dd6b12)']].map(([k,t,g])=>`<div class="cd c pmc ${pm===k?'on':''}" data-k="${k}" onclick="selM('${k}')"><div class="lg" style="background:${g}">${t}</div><b>${k}</b>${l?'<div class="mu">Personal</div>':''}</div>`).join('')}</div>`;
+ if(ws==='add')return bk+`<div class="cd"><h2 class="c">💼 অ্যাড ব্যালেন্স</h2><p class="mu c">দ্রুত ম্যাচে জয়েন করতে ব্যালেন্স যোগ করুন</p><div class="cd c" style="background:linear-gradient(135deg,#2a2150,#123a3f)"><span class="mu">বর্তমান ডিপোজিট ব্যালেন্স</span><h1>${tk(u.dep)}</h1></div><span class="mu">টাকার পরিমাণ (BDT)</span><input id="a" type="number" placeholder="সর্বনিম্ন ১০ টাকা অ্যাড মানি করতে হবে"><div class="g4" style="margin-top:10px">${[50,100,200,500].map(x=>`<button class="pill" onclick="$('#a').value=${x}">${tk(x)}</button>`).join('')}</div><p class="mu" style="margin-top:14px">পেমেন্ট মেথড</p>${pms(1)}<div class="cd mu" id="pn">${numsH(pm)}</div><input id="t" placeholder="ট্রানজেকশন আইডি (TrxID)"><button class="btn" onclick="reqAdd()">➕ Add Balance</button></div>`+rq();
+ if(ws==='wd'){const cl=wdClosed();return bk+`<div class="cd"><h2 class="c">💸 উইথড্র</h2><p class="mu c">শুধুমাত্র উইনিং ব্যালেন্স থেকে উত্তোলন করা যাবে</p>${cl?`<div class="cd" style="border-color:#6b5a22"><b style="color:var(--y)">⛔ উইথড্র সাময়িকভাবে বন্ধ</b><p class="mu">প্রতিদিন রাত ১১টা থেকে সকাল ১০টা পর্যন্ত (বাংলাদেশ সময়) উইথড্র বন্ধ থাকে।</p>আবার চালু হবে: <b style="color:var(--c)">সকাল ১০:০০ টায়</b></div>`:''}${bal}<p class="mu c">শুধু উইনিং ব্যালেন্স উত্তোলনযোগ্য — ডিপোজিট ব্যালেন্স দিয়ে ম্যাচে জয়েন করা যাবে, উত্তোলন করা যাবে না।</p><p class="mu">পেমেন্ট মেথড</p>${pms(0)}<p class="mu" style="margin-top:12px">একাউন্ট টাইপ</p><div class="g2">${['Personal','Agent'].map(k=>`<button class="pill ptc ${pt===k?'on':''}" data-k="${k}" onclick="selT('${k}')" style="padding:16px">${k}</button>`).join('')}</div><span class="mu">আপনার নম্বর</span><input id="n" type="tel" placeholder="01XXXXXXXXX"><span class="mu">উত্তোলনের পরিমাণ (BDT)</span><input id="a" type="number" placeholder="সর্বনিম্ন ১০০"><div class="cd mu"><b style="color:#fff">নিয়মাবলী</b><br>💳 প্রতিদিন সর্বোচ্চ ২ বার Withdraw করা যাবে।<br>💰 একবারে সর্বোচ্চ ৳৫০০ Withdraw করা যাবে।<br>⏳ Withdraw Request দেওয়ার পর ধৈর্য ধরে অপেক্ষা করুন — ২৪ ঘণ্টার মধ্যে প্রসেস করা হবে।<br>📊 প্রতি ১০০ টাকা উত্তোলনে ৫ টাকা, আর ১০১ টাকা বা তার বেশিতে ১০ টাকা হারে চার্জ কাটা হবে।<br>🔒 সর্বনিম্ন উত্তোলন ৳১০০।<br><b style="color:var(--c)">— DLS Tour BD Support</b></div><button class="btn" ${cl?'disabled':''} onclick="reqWd()">${cl?'বন্ধ • সকাল ১০:০০ টায় আবার চালু হবে':'উইথড্র রিকোয়েস্ট সাবমিট করুন'}</button></div>`+rq()}
+ return bk+bal+`<div class="g2"><button class="btn" onclick="ws='add';render()">+ অ্যাড মানি</button><button class="btn" style="background:var(--cd);border:1px solid var(--bd)" onclick="ws='wd';render()">▣ উইথড্র</button></div><p class="mu c" style="margin-top:14px">অ্যাড মানি করতে বিকাশ বা নগদে টাকা পাঠিয়ে ট্রানজেকশন আইডি দিয়ে রিকোয়েস্ট করুন। অ্যাডমিন যাচাই করে অ্যাপ্রুভ করলে ডিপোজিট ব্যালেন্সে যোগ হবে।</p>`+rq()}
+const sec=(k,i,t,sub,body)=>`<div class="cd"><div class="row" onclick="acc['${k}']=!acc['${k}'];render()"><div class="row" style="justify-content:flex-start;gap:12px"><div class="ib">${i}</div><div><b>${t}</b><div class="mu">${sub}</div></div></div><span class="mu">${acc[k]?'⌃':'⌄'}</span></div>${acc[k]?`<div style="border-top:1px solid var(--bd);margin-top:12px;padding-top:12px">${body}</div>`:''}</div>`;
+function profile(){const s=db.set,u=U(),ok=x=>/^https:\/\//.test(x)?x:'',wa='https://wa.me/880'+s.wa.slice(1),
+ L=(t,v,h)=>`<a class="row" style="padding:12px 0;color:inherit;text-decoration:none" ${h?`href="${E(h)}" target="_blank" rel="noopener"`:''}><span>${t}</span><span class="mu">${E(v)}</span></a>`,
+ m=x=>txf==='all'||(txf==='add'&&/^অ্যাড/.test(x.t))||(txf==='wd'&&/^উইথড্র/.test(x.t))||(txf==='tr'&&/^ট্রান্সফার/.test(x.t)),
+ l=db.tx.filter(x=>x.p===me&&m(x)).slice(-20).reverse(),P=(n,v)=>`<div class="row" style="padding:8px 0">${n}<b style="color:var(--y)">${tk(v)}</b></div>`;
+ return `<div class="row" style="padding:18px 0;justify-content:flex-start;gap:12px"><button class="pill" onclick="tab='home';render()">←</button><h2>প্রোফাইল</h2></div><div class="cd c"><div class="av big" onclick="lt()">${E(u.name[0]).toUpperCase()}</div><h2>${E(u.name)}</h2><div class="mu">${E(me)}</div></div>`+
+ sec('sp','🎫','DLS এর সিজন পাস কিনুন','সিজন পাস অর্ডার করতে WhatsApp এ যোগাযোগ করুন',`<p class="mu">প্যাকেজ ও মূল্য</p>${P('BASIC SEASON PASS',380)}${P('DISQUANT SEASON PASS',180)}${P('PREMIUM SEASON PASS',1900)}<a class="btn" style="display:block;text-align:center;text-decoration:none" href="${wa}" target="_blank" rel="noopener">WhatsApp এ অর্ডার করুন</a>`)+
+ sec('cm','👥','আমাদের গ্রুপ এবং কমিউনিটিতে যোগ দিন','Telegram, YouTube ও TikTok এ আমাদের ফলো করুন',L('টেলিগ্রাম চ্যানেল','›',ok(s.tgl))+L('ইউটিউব চ্যানেল','›',ok(s.yt))+L('টিকটক আইডি','›',ok(s.tt)))+
+ sec('tx','🕘','ট্রানজেকশন হিস্টোরি','আপনার সব লেনদেন দেখুন',`<div class="row" style="justify-content:flex-start;flex-wrap:wrap">${[['all','সব'],['add','অ্যাড মানি'],['wd','উইথড্র'],['tr','ট্রান্সফার']].map(([k,t])=>`<button class="pill ${txf===k?'on':''}" onclick="txf='${k}';render()">${t}</button>`).join('')}</div>`+(l.map(x=>`<div class="row" style="padding:10px 0">${E(x.t)}<b style="color:${x.a<0?'var(--r)':'var(--g)'}">${x.a<0?'−':'+'}${tk(Math.abs(x.a))}</b></div>`).join('')||'<p class="mu c">এখনো কোনো লেনদেন নেই।</p>'))+
+ sec('dv','💬','ডেভেলপার কন্টাক্ট','এরকম অ্যাপ/সাইট বানাতে চান? যোগাযোগ করুন',L('Telegram সাপোর্ট',s.tg,'https://t.me/+880'+s.tg.slice(1))+L('WhatsApp সাপোর্ট',s.wa,wa))+
+ sec('tf','▦','ব্যালেন্স ট্রান্সফার','অন্য ইউজারকে টাকা পাঠান',`<div class="cd c" style="background:linear-gradient(135deg,#2a2150,#123a3f)"><span class="mu">আপনার ডিপোজিট ব্যালেন্স</span><h2>${tk(u.dep)}</h2></div><span class="mu">প্রাপকের মোবাইল নম্বর</span><input id="tp" type="tel" placeholder="01XXXXXXXXX"><span class="mu">পরিমাণ (৳)</span><input id="ta" type="number" placeholder="যেমন: ৫০"><button class="btn" onclick="doTr()">টাকা পাঠান</button>`)+
+ `<div class="cd row" style="color:var(--r)" onclick="fa.signOut()"><div class="row" style="justify-content:flex-start;gap:12px"><div class="ib" style="background:#2a1219">↪</div>লগ আউট</div></div>`}
+firebase.initializeApp({apiKey:"AIzaSyCIW7HA2VgROirNA-xoYMafGUqv5Q0oVSI",authDomain:"dls-tournament-bdx.firebaseapp.com",projectId:"dls-tournament-bdx",messagingSenderId:"819470240677",appId:"1:819470240677:web:9dc862eb2d2725ed4fb64c"});
+const fa=firebase.auth(),fs=firebase.firestore(),FV=firebase.firestore.FieldValue,TS=firebase.firestore.Timestamp,ADMIN='522gf52uid@gmail.com',rooms={};
+let un=[],busy=false;
+const go=async(f,m)=>{try{await f()}catch(e){alert(m||'সমস্যা হয়েছে: '+(e.code||e.message))}},INC=n=>FV.increment(n),lg=(b,p,t,a)=>b.set(fs.collection('tx').doc(),{p,t,a,d:Date.now()});
+const rr=()=>{clearTimeout(rr.t);rr.t=setTimeout(()=>{if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName))return;render()},60)};
+const arr=s=>s.docs.map(d=>({id:d.id,...d.data()})),fixM=m=>({...m,time:m.time.toDate?m.time.toDate().toISOString():m.time,room:rooms[m.id]||''});
+const on=(q,f)=>un.push(q.onSnapshot(f,e=>console.error(e.code)));
+fa.onAuthStateChanged(u=>{un.forEach(f=>f());un=[];Object.keys(rooms).forEach(k=>delete rooms[k]);db=def();me='';adm=false;
+ if(u&&u.email===ADMIN){adm=true;
+  on(fs.collection('users'),s=>{db.users={};s.forEach(d=>db.users[d.id]=d.data());rr()});
+  on(fs.collection('matches'),s=>{db.matches=arr(s).map(fixM);rr()});
+  on(fs.collection('rooms'),s=>{s.forEach(d=>rooms[d.id]=d.data().room);db.matches=db.matches.map(fixM);rr()});
+  on(fs.collection('adds'),s=>{db.adds=arr(s);rr()});
+  on(fs.collection('wds'),s=>{db.wds=arr(s);rr()})
+ }else if(u&&u.email.endsWith('@dlsbd.app')){me=u.email.split('@')[0];
+  on(fs.doc('users/'+me),s=>{if(s.exists)db.users[me]=s.data();else if(!busy)fs.doc('users/'+me).set({name:'প্লেয়ার',phone:me,dep:0,win:0});rr()});
+  on(fs.collection('matches'),s=>{db.matches=arr(s).map(fixM);rr();s.docs.forEach(d=>{if(d.data().players.includes(me)&&!(d.id in rooms)){rooms[d.id]='';fs.doc('rooms/'+d.id).get().then(r=>{rooms[d.id]=r.exists?r.data().room:'';db.matches=db.matches.map(fixM);rr()}).catch(()=>delete rooms[d.id])}})});
+  on(fs.collection('adds').where('p','==',me),s=>{db.adds=arr(s);rr()});
+  on(fs.collection('wds').where('p','==',me),s=>{db.wds=arr(s);rr()});
+  on(fs.collection('tx').where('p','==',me),s=>{db.tx=arr(s).sort((a,b)=>a.d-b.d);rr()})
+ }else if(u){fa.signOut();return}
+ if(u)on(fs.collection('notes'),s=>{db.notes=arr(s).sort((a,b)=>a.d-b.d);rr()});
+ if(u)on(fs.doc('settings/main'),s=>{if(s.exists)db.set={...def().set,...s.data()};rr()});
+ render()});
+async function doAuth(){const p=$('#p').value.trim(),w=$('#w').value;
+ if(!/^01\d{9}$/.test(p))return alert('সঠিক মোবাইল নম্বর দিন');
+ const em=p+'@dlsbd.app',M={'auth/email-already-in-use':'এই নম্বরে অ্যাকাউন্ট আছে','auth/invalid-credential':'নম্বর বা পাসওয়ার্ড ভুল','auth/weak-password':'পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের দিন'};
+ try{if(reg){const n=$('#n').value.trim();if(!n||w.length<6)return alert('নাম দিন এবং পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের দিন');busy=true;await fa.createUserWithEmailAndPassword(em,w);await fs.doc('users/'+p).set({name:n,phone:p,dep:0,win:0});busy=false}
+ else await fa.signInWithEmailAndPassword(em,w)}catch(e){busy=false;alert(M[e.code]||'সমস্যা: '+e.code)}}
+function join(i){const m=db.matches.find(x=>x.id===i),u=U();
+ if(!m||m.players.length>=2||Date.now()>=new Date(m.time))return;
+ if(u.dep+u.win<m.fee)return alert('ব্যালেন্স কম। ওয়ালেট থেকে অ্যাড মানি করুন');
+ go(async()=>{const d=Math.min(u.dep,m.fee),b=fs.batch();
+  b.update(fs.doc('users/'+me),{dep:u.dep-d,win:u.win-(m.fee-d),op:{k:'join',id:i}});
+  b.update(fs.doc('matches/'+i),{players:FV.arrayUnion(me)});lg(b,me,'ম্যাচ ফি',-m.fee);await b.commit()})}
+async function admIn(){fa.signInWithEmailAndPassword(ADMIN,$('#ap').value).catch(()=>alert('ভুল পাসওয়ার্ড'))}
+function admOut(){fa.signOut();location.hash=''}
+function addM(){const t=$('#mt').value.trim(),d=$('#md').value,f=+$('#mf').value,p=+$('#mp').value;if(!t||!d||f<0||p<=0)return alert('সব তথ্য দিন');
+ go(async()=>{const id=uid(),b=fs.batch();b.set(fs.doc('matches/'+id),{title:t,time:TS.fromDate(new Date(d)),fee:f,prize:p,players:[],winner:''});b.set(fs.doc('rooms/'+id),{room:$('#mr').value.trim()});await b.commit()})}
+function appr(i,ok){const x=db.adds.find(a=>a.id===i);if(!x||x.s!=='pending')return;
+ go(async()=>{const b=fs.batch();b.update(fs.doc('adds/'+i),{s:ok?'done':'rejected'});if(ok){b.update(fs.doc('users/'+x.p),{dep:INC(x.a)});lg(b,x.p,'অ্যাড মানি',x.a)}await b.commit()})}
+function wdAct(i,ok){const x=db.wds.find(a=>a.id===i);if(!x||x.s!=='pending')return;
+ go(async()=>{const b=fs.batch();b.update(fs.doc('wds/'+i),{s:ok?'paid':'rejected'});if(!ok){b.update(fs.doc('users/'+x.p),{win:INC(x.a)});lg(b,x.p,'উইথড্র ফেরত',x.a)}await b.commit()})}
+function win(i,p){const m=db.matches.find(a=>a.id===i);if(!m||m.winner||!confirm(p+' কে বিজয়ী ঘোষণা করবেন?'))return;
+ go(async()=>{const b=fs.batch();b.update(fs.doc('matches/'+i),{winner:p});b.update(fs.doc('users/'+p),{win:INC(m.prize)});lg(b,p,'ম্যাচ জয়',m.prize);await b.commit()})}
+function delM(i){const m=db.matches.find(a=>a.id===i);if(!m||!confirm('ডিলিট করলে জয়েন করা ইউজারদের ফি ফেরত যাবে। ঠিক আছে?'))return;
+ go(async()=>{const b=fs.batch();if(!m.winner)m.players.forEach(p=>{b.update(fs.doc('users/'+p),{dep:INC(m.fee)});lg(b,p,'ফি ফেরত',m.fee)});b.delete(fs.doc('matches/'+i));b.delete(fs.doc('rooms/'+i));await b.commit()})}
+function give(){const p=$('#gp').value.trim(),a=+$('#ga').value,k=$('#gt').value;if(!db.users[p]||a<=0)return alert('সঠিক ইউজার ও পরিমাণ দিন');
+ go(async()=>{const b=fs.batch();b.update(fs.doc('users/'+p),{[k]:INC(a)});lg(b,p,'অ্যাডমিন থেকে',a);await b.commit();alert('টাকা যোগ হয়েছে')})}
+function setS(){const s={};['notice','wa','tg','tgl','yt','tt','bk','ng'].forEach(k=>s[k]=$('#s_'+k).value.trim());s.banners=$('#s_banners').value.split('\n').map(x=>x.trim()).filter(Boolean);
+ go(async()=>{await fs.doc('settings/main').set(s,{merge:true});alert('সেভ হয়েছে')})}
+
+function reqAdd(){const a=+$('#a').value,t=$('#t').value.trim(),k=t.toLowerCase().replace(/[^a-z0-9]/g,'');
+ if(a<10||k.length<6)return alert('টাকা (সর্বনিম্ন ১০) ও সঠিক TrxID দিন');
+ fs.doc('adds/'+k).set({p:me,m:pm,a,t,s:'pending',d:Date.now()}).then(()=>{ws='';alert('রিকোয়েস্ট পাঠানো হয়েছে');render()}).catch(()=>alert('এই TrxID আগে ব্যবহার হয়েছে বা সমস্যা হয়েছে'))}
+function reqWd(){if(wdClosed())return alert('এখন উইথড্র বন্ধ। সকাল ১০টায় আবার চালু হবে');const a=+$('#a').value,n=$('#n').value.trim(),u=U(),td=db.wds.filter(x=>new Date(x.d).toDateString()===new Date().toDateString()).length;
+ if(!/^01\d{9}$/.test(n)||a<100||a>500)return alert('সঠিক নম্বর দিন এবং টাকা ১০০ থেকে ৫০০ এর মধ্যে দিন');if(td>=2)return alert('আজকের উইথড্র সীমা শেষ');if(a>u.win)return alert('উইনিং ব্যালেন্স কম');
+ go(async()=>{const id=uid(),b=fs.batch();b.update(fs.doc('users/'+me),{win:u.win-a,op:{k:'wd',id}});b.set(fs.doc('wds/'+id),{p:me,m:pm,y:pt,n,a,f:a<=100?5:10,s:'pending',d:Date.now()});lg(b,me,'উইথড্র',-a);await b.commit();ws=''})}
+function doTr(){const p=$('#tp').value.trim(),a=+$('#ta').value,u=U();
+ if(!/^01\d{9}$/.test(p)||p===me)return alert('সঠিক প্রাপকের নম্বর দিন (অন্য ইউজার)');if(a<10||a>u.dep)return alert('পরিমাণ ১০ বা বেশি এবং আপনার ডিপোজিট ব্যালেন্সের মধ্যে হতে হবে');
+ go(async()=>{const id=uid(),b=fs.batch();b.update(fs.doc('users/'+me),{dep:u.dep-a,op:{k:'tr',id}});b.update(fs.doc('users/'+p),{dep:INC(a),rin:id});b.set(fs.doc('transfers/'+id),{from:me,to:p,a,d:Date.now()});lg(b,me,'ট্রান্সফার → '+p,-a);b.set(fs.collection('tx').doc(),{p,t:'ট্রান্সফার ← '+me,a,d:Date.now(),tr:id});await b.commit();alert('টাকা পাঠানো হয়েছে')},'টাকা পাঠানো যায়নি। প্রাপকের নম্বর ঠিক আছে কিনা দেখুন')}
+function sendN(){const t=$('#nt').value.trim(),b=$('#nb').value.trim();if(!t)return alert('শিরোনাম দিন');go(async()=>{await fs.collection('notes').add({t,b,d:Date.now()});alert('নোটিফিকেশন পাঠানো হয়েছে');$('#nt').value='';$('#nb').value=''})}
+
+let lc=0,showAdm=false;function lt(){lc++;clearTimeout(lt.t);lt.t=setTimeout(()=>lc=0,2500);if(lc>=5){lc=0;showAdm=true;render()}}
+addEventListener('hashchange',render);render();
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+</script></body></html>
